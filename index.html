@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mis estadísticas de fútbol</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    header {
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 2rem;
+      color: #38bdf8;
+    }
+
+    .resumen {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 15px;
+      width: 90%;
+      max-width: 700px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 15px;
+      border-radius: 15px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: bold;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+
+    form {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 20px;
+      border-radius: 15px;
+      max-width: 700px;
+      width: 90%;
+      margin-bottom: 20px;
+    }
+
+    form label {
+      display: block;
+      margin: 10px 0 5px;
+      font-size: 0.9rem;
+      font-weight: bold;
+    }
+
+    form input, form textarea, form select {
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      border: none;
+      margin-bottom: 10px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #38bdf8;
+      color: black;
+      font-weight: bold;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0ea5e9;
+    }
+
+    #historial {
+      width: 90%;
+      max-width: 700px;
+      padding: 10px;
+    }
+
+    .partido {
+      background: rgba(255, 255, 255, 0.15);
+      margin: 10px 0;
+      padding: 15px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      position: relative;
+    }
+
+    .partido strong {
+      color: #38bdf8;
+    }
+
+    .notas {
+      font-style: italic;
+      opacity: 0.8;
+    }
+
+    .acciones {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .acciones button {
+      flex: 1;
+      padding: 8px;
+      font-size: 0.85rem;
+    }
+
+    .eliminar {
+      background: #ef4444;
+      color: white;
+    }
+
+    .eliminar:hover {
+      background: #dc2626;
+    }
+
+    .editar {
+      background: #fbbf24;
+      color: black;
+    }
+
+    .editar:hover {
+      background: #f59e0b;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚽ Mis estadísticas de fútbol</h1>
+  </header>
+
+  <!-- Panel Resumen -->
+  <section class="resumen">
+    <div class="card" id="totalPartidos">Partidos: 0</div>
+    <div class="card" id="totalGoles">Goles: 0</div>
+    <div class="card" id="totalAsistencias">Asistencias: 0</div>
+    <div class="card" id="totalMinutos">Minutos: 0</div>
+    <div class="card" id="promedioGoles">⚽ G/P: 0</div>
+    <div class="card" id="promedioAsistencias">🎯 A/P: 0</div>
+    <div class="card" id="promedioMinutos">⏱ Min/P: 0</div>
+  </section>
+
+  <!-- Formulario -->
+  <form id="formPartido">
+    <label>Fecha</label>
+    <input type="date" id="fecha" required>
+
+    <label>Rival</label>
+    <input type="text" id="rival">
+
+    <label>Competición</label>
+    <input type="text" id="competicion">
+
+    <label>Posición</label>
+    <select id="posicion">
+      <option value="Delantero">Delantero</option>
+      <option value="Mediocampista">Mediocampista</option>
+      <option value="Defensa">Defensa</option>
+      <option value="Portero">Portero</option>
+    </select>
+
+    <label>Minutos jugados</label>
+    <input type="number" id="minutos" value="90">
+
+    <label>Goles</label>
+    <input type="number" id="goles" value="0">
+
+    <label>Asistencias</label>
+    <input type="number" id="asistencias" value="0">
+
+    <label>Tarjetas amarillas</label>
+    <input type="number" id="amarillas" value="0">
+
+    <label>Tarjetas rojas</label>
+    <input type="number" id="rojas" value="0">
+
+    <label>Notas</label>
+    <textarea id="notas" rows="3"></textarea>
+
+    <button type="submit">Guardar partido</button>
+  </form>
+
+  <!-- Historial -->
+  <section id="historial"></section>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+
+    const form = document.getElementById("formPartido");
+    const historialDiv = document.getElementById("historial");
+    let partidos = JSON.parse(localStorage.getItem("partidos") || "[]");
+    let editIndex = null; // Para saber si estamos editando
+
+    function actualizarResumen() {
+      const totalPartidos = partidos.length;
+      const totalGoles = partidos.reduce((sum, p) => sum + p.goles, 0);
+      const totalAsistencias = partidos.reduce((sum, p) => sum + p.asistencias, 0);
+      const totalMinutos = partidos.reduce((sum, p) => sum + p.minutos, 0);
+
+      document.getElementById("totalPartidos").textContent = `Partidos: ${totalPartidos}`;
+      document.getElementById("totalGoles").textContent = `Goles: ${totalGoles}`;
+      document.getElementById("totalAsistencias").textContent = `Asistencias: ${totalAsistencias}`;
+      document.getElementById("totalMinutos").textContent = `Minutos: ${totalMinutos}`;
+
+      document.getElementById("promedioGoles").textContent = `⚽ G/P: ${(totalPartidos ? (totalGoles/totalPartidos).toFixed(2) : 0)}`;
+      document.getElementById("promedioAsistencias").textContent = `🎯 A/P: ${(totalPartidos ? (totalAsistencias/totalPartidos).toFixed(2) : 0)}`;
+      document.getElementById("promedioMinutos").textContent = `⏱ Min/P: ${(totalPartidos ? (totalMinutos/totalPartidos).toFixed(1) : 0)}`;
+    }
+
+    function render() {
+      historialDiv.innerHTML = "";
+      const ordenados = [...partidos].sort((a,b) => new Date(b.fecha) - new Date(a.fecha));
+
+      ordenados.forEach((p, i) => {
+        const div = document.createElement("div");
+        div.className = "partido";
+        div.innerHTML = `
+          <strong>${p.fecha}</strong> vs ${p.rival} (${p.competicion || "Amistoso"})<br>
+          Posición: ${p.posicion} | ${p.minutos} min<br>
+          ⚽ ${p.goles} goles | 🎯 ${p.asistencias} asistencias | 🟨 ${p.amarillas} | 🟥 ${p.rojas}<br>
+          <div class="notas">${p.notas || ""}</div>
+          <div class="acciones">
+            <button class="editar">✏️ Editar</button>
+            <button class="eliminar">❌ Eliminar</button>
+          </div>
+        `;
+        
+        // Botón eliminar
+        div.querySelector(".eliminar").addEventListener("click", () => {
+          if (confirm("¿Seguro que quieres borrar este partido?")) {
+            partidos = partidos.filter((_, idx) => idx !== i);
+            localStorage.setItem("partidos", JSON.stringify(partidos));
+            render();
+          }
+        });
+
+        // Botón editar
+        div.querySelector(".editar").addEventListener("click", () => {
+          editIndex = i;
+          document.getElementById("fecha").value = p.fecha;
+          document.getElementById("rival").value = p.rival;
+          document.getElementById("competicion").value = p.competicion;
+          document.getElementById("posicion").value = p.posicion;
+          document.getElementById("minutos").value = p.minutos;
+          document.getElementById("goles").value = p.goles;
+          document.getElementById("asistencias").value = p.asistencias;
+          document.getElementById("amarillas").value = p.amarillas;
+          document.getElementById("rojas").value = p.rojas;
+          document.getElementById("notas").value = p.notas;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        historialDiv.appendChild(div);
+      });
+      actualizarResumen();
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const partido = {
+        fecha: document.getElementById("fecha").value,
+        rival: document.getElementById("rival").value,
+        competicion: document.getElementById("competicion").value,
+        posicion: document.getElementById("posicion").value,
+        minutos: parseInt(document.getElementById("minutos").value),
+        goles: parseInt(document.getElementById("goles").value),
+        asistencias: parseInt(document.getElementById("asistencias").value),
+        amarillas: parseInt(document.getElementById("amarillas").value),
+        rojas: parseInt(document.getElementById("rojas").value),
+        notas: document.getElementById("notas").value
+      };
+
+      if (editIndex !== null) {
+        partidos[editIndex] = partido;
+        editIndex = null;
+      } else {
+        partidos.push(partido);
+      }
+
+      localStorage.setItem("partidos", JSON.stringify(partidos));
+      render();
+      form.reset();
+    });
+
+    render();
+  </script>
+</body>
+</html>
